@@ -1,0 +1,175 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'username', 'email', 'avatarUrl', 'theme', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'username', 'email', 'avatarUrl', 'theme', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.uid == userId &&
+      data.uid == request.auth.uid &&
+      data.username is string && data.username.size() >= 2 && data.username.size() <= 32 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+      data.avatarUrl is string && data.avatarUrl.size() <= 65000 &&
+      data.theme in ['dark', 'light'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidGenresList(genres) {
+      return genres is list &&
+        genres.size() <= 15 &&
+        (genres.size() == 0 || (genres[0] is string && genres[0].size() <= 40));
+    }
+
+    function isValidLibraryEntry(data, userId, animeKey) {
+      return data.keys().hasAll([
+        'animeKey', 'ownerId', 'source', 'externalId', 'title', 'japaneseTitle',
+        'posterUrl', 'releaseYear', 'genres', 'synopsis', 'format', 'status',
+        'studio', 'rating', 'totalSeasons', 'totalEpisodes', 'avgDuration',
+        'trackStatus', 'isCustom', 'cutoffStatus', 'lastRefreshedAt',
+        'watchedEpisodes', 'episodeOverrides', 'watchedCount', 'watchedMinutes',
+        'lastWatchedAt', 'addedAt', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'animeKey', 'ownerId', 'source', 'externalId', 'title', 'japaneseTitle',
+        'posterUrl', 'releaseYear', 'genres', 'synopsis', 'format', 'status',
+        'studio', 'rating', 'totalSeasons', 'totalEpisodes', 'avgDuration',
+        'trackStatus', 'isCustom', 'cutoffStatus', 'lastRefreshedAt',
+        'watchedEpisodes', 'episodeOverrides', 'watchedCount', 'watchedMinutes',
+        'lastWatchedAt', 'addedAt', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.animeKey) &&
+      data.animeKey == animeKey &&
+      isValidId(data.ownerId) &&
+      data.ownerId == userId &&
+      data.ownerId == request.auth.uid &&
+      data.source in ['anilist', 'custom'] &&
+      (data.externalId is int || data.externalId is float) && data.externalId >= 0 &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+      data.japaneseTitle is string && data.japaneseTitle.size() <= 200 &&
+      data.posterUrl is string && data.posterUrl.size() <= 65000 &&
+      (data.releaseYear is int || data.releaseYear is float) && data.releaseYear >= 0 && data.releaseYear <= 2100 &&
+      isValidGenresList(data.genres) &&
+      data.synopsis is string && data.synopsis.size() <= 4000 &&
+      data.format in ['TV', 'MOVIE', 'OVA', 'ONA', 'SPECIAL', 'OTHER'] &&
+      data.status in ['Airing', 'Completed', 'Upcoming'] &&
+      data.studio is string && data.studio.size() <= 120 &&
+      (data.rating is int || data.rating is float) && data.rating >= 0 && data.rating <= 100 &&
+      (data.totalSeasons is int || data.totalSeasons is float) && data.totalSeasons >= 1 && data.totalSeasons <= 100 &&
+      (data.totalEpisodes is int || data.totalEpisodes is float) && data.totalEpisodes >= 0 && data.totalEpisodes <= 5000 &&
+      (data.avgDuration is int || data.avgDuration is float) && data.avgDuration >= 1 && data.avgDuration <= 600 &&
+      data.trackStatus in ['Watching', 'Completed', 'On Hold', 'Dropped', 'Plan to Watch'] &&
+      data.isCustom is bool &&
+      data.cutoffStatus in ['available_by_cutoff', 'added_after_cutoff', 'custom'] &&
+      data.lastRefreshedAt is string && data.lastRefreshedAt.size() <= 64 &&
+      data.watchedEpisodes is map && data.watchedEpisodes.size() <= 5000 &&
+      data.episodeOverrides is map && data.episodeOverrides.size() <= 5000 &&
+      (data.watchedCount is int || data.watchedCount is float) && data.watchedCount >= 0 && data.watchedCount <= 5000 &&
+      (data.watchedMinutes is int || data.watchedMinutes is float) && data.watchedMinutes >= 0 && data.watchedMinutes <= 1000000 &&
+      (data.lastWatchedAt is int || data.lastWatchedAt is float) && data.lastWatchedAt >= 0 &&
+      (data.addedAt is int || data.addedAt is float) && data.addedAt >= 0 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['username', 'avatarUrl', 'theme', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'username', 'avatarUrl', 'updatedAt'])
+        );
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /library/{animeKey} {
+        allow get: if isValidId(userId) && isValidId(animeKey) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId) &&
+          isValidId(animeKey) &&
+          isOwner(userId) &&
+          isValidLibraryEntry(incoming(), userId, animeKey) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId) &&
+          isValidId(animeKey) &&
+          isOwner(userId) &&
+          isValidLibraryEntry(incoming(), userId, animeKey) &&
+          incoming().animeKey == existing().animeKey &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().source == existing().source &&
+          incoming().externalId == existing().externalId &&
+          incoming().isCustom == existing().isCustom &&
+          incoming().addedAt == existing().addedAt &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            // Action: Track status / episode progress update
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'trackStatus', 'watchedEpisodes', 'watchedCount', 'watchedMinutes',
+              'lastWatchedAt', 'updatedAt'
+            ]) ||
+            // Action: Episode overrides or metadata refresh / custom edits
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'japaneseTitle', 'posterUrl', 'releaseYear', 'genres',
+              'synopsis', 'format', 'status', 'studio', 'rating', 'totalSeasons',
+              'totalEpisodes', 'avgDuration', 'cutoffStatus', 'lastRefreshedAt',
+              'episodeOverrides', 'watchedEpisodes', 'watchedCount', 'watchedMinutes',
+              'lastWatchedAt', 'trackStatus', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isValidId(userId) && isValidId(animeKey) && isOwner(userId);
+      }
+    }
+  }
+}

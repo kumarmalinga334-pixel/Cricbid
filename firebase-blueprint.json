@@ -1,0 +1,253 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile for ANITRACK including username, avatar, and theme preference.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth user ID."
+        },
+        "username": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "description": "Display username."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Verified account email address."
+        },
+        "avatarUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 65000,
+          "description": "Avatar preset path, URL, or compressed thumbnail data URI."
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["dark", "light"],
+          "description": "Preferred UI color theme."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Account creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last profile update server timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "username",
+        "email",
+        "avatarUrl",
+        "theme",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LibraryAnimeEntry": {
+      "title": "LibraryAnimeEntry",
+      "description": "A tracked anime in a user's personal library with exact per-episode watch progress and custom metadata overrides.",
+      "type": "object",
+      "properties": {
+        "animeKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique anime identifier (e.g., anilist-16498 or custom-12345)."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["anilist", "custom"],
+          "description": "Origin of the anime entry."
+        },
+        "externalId": {
+          "type": "number",
+          "description": "External AniList ID or 0 for custom entries."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Primary anime title."
+        },
+        "japaneseTitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Native Japanese title."
+        },
+        "posterUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 65000,
+          "description": "Poster URL or compressed image data URI."
+        },
+        "releaseYear": {
+          "type": "number",
+          "description": "Release year (0 if unknown)."
+        },
+        "genres": {
+          "type": "array",
+          "description": "List of genres (max 15)."
+        },
+        "synopsis": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 4000,
+          "description": "Anime synopsis."
+        },
+        "format": {
+          "type": "string",
+          "enum": ["TV", "MOVIE", "OVA", "ONA", "SPECIAL", "OTHER"],
+          "description": "Anime format."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Airing", "Completed", "Upcoming"],
+          "description": "Release status."
+        },
+        "studio": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Primary animation studio."
+        },
+        "rating": {
+          "type": "number",
+          "description": "Average score out of 100 (0 if unavailable)."
+        },
+        "totalSeasons": {
+          "type": "number",
+          "description": "Total related seasons count."
+        },
+        "totalEpisodes": {
+          "type": "number",
+          "description": "Total known episodes (0 if ongoing/unknown)."
+        },
+        "avgDuration": {
+          "type": "number",
+          "description": "Average episode duration in minutes."
+        },
+        "trackStatus": {
+          "type": "string",
+          "enum": ["Watching", "Completed", "On Hold", "Dropped", "Plan to Watch"],
+          "description": "User tracking status."
+        },
+        "isCustom": {
+          "type": "boolean",
+          "description": "Whether the user created this entry manually."
+        },
+        "cutoffStatus": {
+          "type": "string",
+          "enum": ["available_by_cutoff", "added_after_cutoff", "custom"],
+          "description": "Historical cutoff classification against 2026-12-08."
+        },
+        "lastRefreshedAt": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "description": "ISO timestamp of last metadata refresh."
+        },
+        "watchedEpisodes": {
+          "type": "object",
+          "description": "Map of episode number string to watched record { d: durationMinutes, w: watchDateIsoOrNull }."
+        },
+        "episodeOverrides": {
+          "type": "object",
+          "description": "Map of episode number string to custom/edited episode metadata."
+        },
+        "watchedCount": {
+          "type": "number",
+          "description": "Exact count of unique watched episodes."
+        },
+        "watchedMinutes": {
+          "type": "number",
+          "description": "Exact sum of watched episode durations in minutes."
+        },
+        "lastWatchedAt": {
+          "type": "number",
+          "description": "Epoch milliseconds of last watch activity."
+        },
+        "addedAt": {
+          "type": "number",
+          "description": "Epoch milliseconds when added to user library."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Document creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Document update server timestamp."
+        }
+      },
+      "required": [
+        "animeKey",
+        "ownerId",
+        "source",
+        "externalId",
+        "title",
+        "japaneseTitle",
+        "posterUrl",
+        "releaseYear",
+        "genres",
+        "synopsis",
+        "format",
+        "status",
+        "studio",
+        "rating",
+        "totalSeasons",
+        "totalEpisodes",
+        "avgDuration",
+        "trackStatus",
+        "isCustom",
+        "cutoffStatus",
+        "lastRefreshedAt",
+        "watchedEpisodes",
+        "episodeOverrides",
+        "watchedCount",
+        "watchedMinutes",
+        "lastWatchedAt",
+        "addedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "User profile document storing username, avatar, theme, and verified email."
+    },
+    "/users/{userId}/library/{animeKey}": {
+      "schema": {
+        "$ref": "#/entities/LibraryAnimeEntry"
+      },
+      "description": "User-scoped anime library entry storing metadata snapshot, watch status, watched episode map, and custom episode edits."
+    }
+  }
+}

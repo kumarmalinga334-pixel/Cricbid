@@ -1,0 +1,6 @@
+{
+  "name": "ANITRACK",
+  "description": "Android-compatible anime tracking platform for personal anime libraries, individual episode tracking, and exact lifetime watch time statistics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

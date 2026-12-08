@@ -1,0 +1,102 @@
+/**
+ * Security Rules Verification Spec for ANITRACK
+ * Mirrors the Dirty Dozen payloads in security_spec.md for Firestore Rules Emulator testing.
+ */
+
+export const DIRTY_DOZEN_TESTS = [
+  {
+    name: '1. Cross-User Profile Read',
+    path: '/users/userA',
+    operation: 'get',
+    auth: { uid: 'userB', token: { email_verified: true } },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '2. Cross-User Profile Write',
+    path: '/users/userA',
+    operation: 'create',
+    auth: { uid: 'userB', token: { email_verified: true } },
+    payload: { uid: 'userB', username: 'Mallory', email: 'b@example.com', avatarUrl: '', theme: 'dark' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '3. Unverified Email Write',
+    path: '/users/userA',
+    operation: 'create',
+    auth: { uid: 'userA', token: { email_verified: false } },
+    payload: { uid: 'userA', username: 'Unverified', email: 'a@example.com', avatarUrl: '', theme: 'dark' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '4. Shadow Field Injection on Profile',
+    path: '/users/userA',
+    operation: 'create',
+    auth: { uid: 'userA', token: { email_verified: true } },
+    payload: { uid: 'userA', username: 'Alice', email: 'a@example.com', avatarUrl: '', theme: 'dark', isAdmin: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '5. Client-Spoofed Timestamp',
+    path: '/users/userA',
+    operation: 'create',
+    auth: { uid: 'userA', token: { email_verified: true } },
+    payload: { uid: 'userA', username: 'Alice', email: 'a@example.com', avatarUrl: '', theme: 'dark', createdAt: '2020-01-01T00:00:00Z' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '6. Immutable UID Mutation',
+    path: '/users/userA',
+    operation: 'update',
+    auth: { uid: 'userA', token: { email_verified: true } },
+    payload: { uid: 'userB' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '7. Oversized Avatar DoS',
+    path: '/users/userA',
+    operation: 'update',
+    auth: { uid: 'userA', token: { email_verified: true } },
+    payload: { avatarUrl: 'x'.repeat(70000) },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '8. Orphan Library Entry',
+    path: '/users/userA/library/anilist-1',
+    operation: 'create',
+    auth: { uid: 'userA', token: { email_verified: true } },
+    payload: { animeKey: 'anilist-1', ownerId: 'userA' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '9. Path ID Poisoning',
+    path: '/users/userA/library/bad$key',
+    operation: 'create',
+    auth: { uid: 'userA', token: { email_verified: true } },
+    payload: { animeKey: 'bad$key', ownerId: 'userA' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '10. OwnerId Spoofing on Library',
+    path: '/users/userA/library/anilist-1',
+    operation: 'create',
+    auth: { uid: 'userA', token: { email_verified: true } },
+    payload: { animeKey: 'anilist-1', ownerId: 'userB' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '11. Invalid Track Status',
+    path: '/users/userA/library/anilist-1',
+    operation: 'update',
+    auth: { uid: 'userA', token: { email_verified: true } },
+    payload: { trackStatus: 'SuperFavorite' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '12. Negative Watch Minutes Manipulation',
+    path: '/users/userA/library/anilist-1',
+    operation: 'update',
+    auth: { uid: 'userA', token: { email_verified: true } },
+    payload: { watchedMinutes: -500 },
+    expected: 'PERMISSION_DENIED',
+  },
+];
